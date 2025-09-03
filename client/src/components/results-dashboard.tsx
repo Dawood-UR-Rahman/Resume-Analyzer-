@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { 
   CheckCircle, 
   AlertTriangle, 
@@ -17,15 +18,20 @@ import {
   CheckCircle2,
   AlertCircle,
   Eye,
-  PieChart
+  PieChart,
+  Wand2,
+  Download,
+  Edit
 } from "lucide-react";
 import type { ResumeAnalysis } from "@shared/schema";
 
 interface ResultsDashboardProps {
   analysis: ResumeAnalysis;
+  onOptimizeResume?: () => void;
+  onEditResume?: () => void;
 }
 
-export default function ResultsDashboard({ analysis }: ResultsDashboardProps) {
+export default function ResultsDashboard({ analysis, onOptimizeResume, onEditResume }: ResultsDashboardProps) {
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-green-600";
     if (score >= 60) return "text-yellow-600";
@@ -152,6 +158,51 @@ export default function ResultsDashboard({ analysis }: ResultsDashboardProps) {
             </CardContent>
           </Card>
         </div>
+
+        {/* Action Buttons */}
+        {analysis.overallScore < 100 && (
+          <div className="max-w-5xl mx-auto mb-12">
+            <Card className="bg-gradient-to-r from-primary/5 to-green-50 dark:from-primary/10 dark:to-green-950/20">
+              <CardContent className="p-8">
+                <div className="text-center">
+                  <h3 className="text-2xl font-bold text-foreground mb-4">Improve Your Resume Score</h3>
+                  <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
+                    Get an AI-optimized version of your resume with a 100% ATS compatibility score, 
+                    or edit your resume with smart suggestions to improve specific sections.
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
+                    {onOptimizeResume && (
+                      <Button 
+                        onClick={onOptimizeResume}
+                        className="px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:opacity-90 shadow-md"
+                        size="lg"
+                        data-testid="button-optimize-resume"
+                      >
+                        <Wand2 className="mr-2" size={20} />
+                        Generate 100% ATS Resume
+                      </Button>
+                    )}
+                    {onEditResume && (
+                      <Button 
+                        onClick={onEditResume}
+                        variant="outline"
+                        className="px-8 py-4 border-2 border-primary text-primary rounded-lg font-semibold hover:bg-primary hover:text-primary-foreground shadow-md"
+                        size="lg"
+                        data-testid="button-edit-resume"
+                      >
+                        <Edit className="mr-2" size={20} />
+                        Edit Resume with AI Suggestions
+                      </Button>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-4">
+                    💡 AI will analyze your content and create an optimized version with improved keywords, formatting, and ATS compatibility
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Detailed Score Breakdown */}
         <div className="max-w-6xl mx-auto mb-12">

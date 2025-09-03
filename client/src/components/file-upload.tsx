@@ -9,9 +9,10 @@ import { CloudUpload, FileText, AlertCircle } from "lucide-react";
 interface FileUploadProps {
   onAnalysisStart: () => void;
   onAnalysisComplete: (analysis: any) => void;
+  onFileSelected?: (file: File) => void;
 }
 
-export default function FileUpload({ onAnalysisStart, onAnalysisComplete }: FileUploadProps) {
+export default function FileUpload({ onAnalysisStart, onAnalysisComplete, onFileSelected }: FileUploadProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { toast } = useToast();
 
@@ -51,8 +52,9 @@ export default function FileUpload({ onAnalysisStart, onAnalysisComplete }: File
         return;
       }
       setSelectedFile(file);
+      onFileSelected?.(file);
     }
-  }, [toast]);
+  }, [toast, onFileSelected]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,

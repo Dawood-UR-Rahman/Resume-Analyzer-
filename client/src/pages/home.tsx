@@ -6,12 +6,17 @@ import AnalysisProgress from "@/components/analysis-progress";
 import ResultsDashboard from "@/components/results-dashboard";
 import Recommendations from "@/components/recommendations";
 import PremiumFeatures from "@/components/premium-features";
+import ResumeOptimizer from "@/components/resume-optimizer";
+import ResumeEditor from "@/components/resume-editor";
 import { Button } from "@/components/ui/button";
 import { FileText, Zap, Shield } from "lucide-react";
 
 export default function Home() {
   const [analysisState, setAnalysisState] = useState<"upload" | "analyzing" | "results">("upload");
   const [currentAnalysis, setCurrentAnalysis] = useState<any>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [showOptimizer, setShowOptimizer] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
 
   const handleAnalysisStart = () => {
     setAnalysisState("analyzing");
@@ -25,6 +30,15 @@ export default function Home() {
   const handleNewAnalysis = () => {
     setAnalysisState("upload");
     setCurrentAnalysis(null);
+    setUploadedFile(null);
+  };
+
+  const handleOptimizeResume = () => {
+    setShowOptimizer(true);
+  };
+
+  const handleEditResume = () => {
+    setShowEditor(true);
   };
 
   return (
@@ -47,6 +61,7 @@ export default function Home() {
                 <FileUpload 
                   onAnalysisStart={handleAnalysisStart}
                   onAnalysisComplete={handleAnalysisComplete}
+                  onFileSelected={setUploadedFile}
                 />
               </div>
             </div>
@@ -137,11 +152,29 @@ export default function Home() {
 
       {analysisState === "results" && currentAnalysis && (
         <>
-          <ResultsDashboard analysis={currentAnalysis} />
+          <ResultsDashboard 
+            analysis={currentAnalysis} 
+            onOptimizeResume={handleOptimizeResume}
+            onEditResume={handleEditResume}
+          />
           <Recommendations analysis={currentAnalysis} />
           <PremiumFeatures />
         </>
       )}
+
+      {/* Modal Components */}
+      <ResumeOptimizer
+        isOpen={showOptimizer}
+        onClose={() => setShowOptimizer(false)}
+        originalFile={uploadedFile}
+        currentScore={currentAnalysis?.overallScore || 0}
+      />
+
+      <ResumeEditor
+        isOpen={showEditor}
+        onClose={() => setShowEditor(false)}
+        analysis={currentAnalysis}
+      />
 
       <Footer />
     </div>
