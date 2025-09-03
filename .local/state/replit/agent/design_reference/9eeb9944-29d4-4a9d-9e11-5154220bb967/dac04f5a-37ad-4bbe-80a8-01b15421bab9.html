@@ -1,0 +1,679 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Resume Checker - Professional Resume Analysis Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(210 20% 98%);
+            --foreground: hsl(210 40% 8%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(210 40% 8%);
+            --primary: hsl(158 60% 30%);
+            --primary-foreground: hsl(0 0% 100%);
+            --secondary: hsl(158 30% 95%);
+            --secondary-foreground: hsl(158 60% 20%);
+            --muted: hsl(210 20% 96%);
+            --muted-foreground: hsl(210 10% 40%);
+            --accent: hsl(158 50% 85%);
+            --accent-foreground: hsl(158 60% 20%);
+            --border: hsl(210 20% 90%);
+            --input: hsl(210 20% 96%);
+            --ring: hsl(158 60% 30%);
+            --radius: 8px;
+        }
+        
+        .font-sans {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .upload-area {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--secondary) 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-area:hover {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--accent) 100%);
+            transform: translateY(-2px);
+        }
+        
+        .score-circle {
+            background: conic-gradient(var(--primary) 0deg, var(--primary) calc(var(--percentage) * 3.6deg), var(--muted) calc(var(--percentage) * 3.6deg), var(--muted) 360deg);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .premium-feature {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .premium-feature::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 40%, rgba(255,255,255,0.1) 50%, transparent 60%);
+            animation: premium-shine 3s infinite;
+        }
+        
+        @keyframes premium-shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            animation: progress-pulse 2s infinite;
+        }
+        
+        @keyframes progress-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-background text-foreground font-sans antialiased">
+
+    <!-- Header -->
+    <!-- @COMPONENT: Header [navigation and branding] -->
+    <header class="bg-card border-b border-border sticky top-0 z-50 backdrop-blur-sm bg-card/95">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-file-alt text-primary-foreground text-lg"></i>
+                    </div>
+                    <h1 class="text-xl font-bold text-primary">ATS Resume Checker</h1>
+                </div>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#" class="text-muted-foreground hover:text-primary transition-colors">Features</a>
+                    <a href="#" class="text-muted-foreground hover:text-primary transition-colors">Pricing</a>
+                    <a href="#" class="text-muted-foreground hover:text-primary transition-colors">Help</a>
+                </nav>
+                <div class="flex items-center space-x-3">
+                    <button class="px-4 py-2 text-primary hover:bg-accent rounded-md transition-colors">Sign In</button>
+                    <button class="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-opacity">Get Started</button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <!-- Hero Section -->
+    <!-- @COMPONENT: HeroSection [main upload area and introduction] -->
+    <section class="py-16 bg-gradient-to-br from-secondary/30 to-accent/20">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-5xl font-bold text-foreground mb-6">
+                Get Your Resume <span class="text-primary">ATS-Ready</span>
+            </h2>
+            <p class="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto">
+                Upload your resume and get instant feedback on ATS compatibility, formatting, and optimization suggestions to land more interviews.
+            </p>
+            
+            <!-- Upload Area -->
+            <!-- @FUNCTIONALITY: File upload should accept PDF, DOC, DOCX with validation -->
+            <div class="max-w-2xl mx-auto">
+                <div class="upload-area border-2 border-dashed border-primary/30 rounded-lg p-12 text-center cursor-pointer" 
+                     data-implementation="Implement file upload with drag and drop functionality">
+                    <div class="flex flex-col items-center">
+                        <i class="fas fa-cloud-upload-alt text-6xl text-primary mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-foreground mb-2">Upload Your Resume</h3>
+                        <p class="text-muted-foreground mb-6">Drag and drop your file here or click to browse</p>
+                        <button class="px-8 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity">
+                            Choose File
+                        </button>
+                        <p class="text-sm text-muted-foreground mt-4">Supports PDF, DOC, DOCX • Max size 10MB</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: HeroSection -->
+
+    <!-- Analysis Progress Section (Hidden by default, shown during analysis) -->
+    <!-- @COMPONENT: AnalysisProgress [progress indicator during resume analysis] -->
+    <section class="py-12 bg-background hidden" id="analysis-section">
+        <div class="container mx-auto px-4">
+            <div class="max-w-2xl mx-auto text-center">
+                <div class="bg-card rounded-lg p-8 shadow-sm border border-border">
+                    <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-cog text-primary text-2xl animate-spin"></i>
+                    </div>
+                    <h3 class="text-2xl font-semibold mb-4">Analyzing Your Resume</h3>
+                    <p class="text-muted-foreground mb-6">Our AI is examining your resume for ATS compatibility...</p>
+                    
+                    <div class="w-full bg-muted rounded-full h-3 mb-4">
+                        <div class="progress-bar h-3 rounded-full" style="width: 65%"></div>
+                    </div>
+                    
+                    <div class="space-y-2 text-left">
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Parsing resume content</span>
+                        </div>
+                        <div class="flex items-center text-sm">
+                            <i class="fas fa-check text-green-500 mr-2"></i>
+                            <span>Analyzing formatting</span>
+                        </div>
+                        <div class="flex items-center text-sm text-muted-foreground">
+                            <i class="fas fa-circle-notch animate-spin mr-2"></i>
+                            <span>Checking ATS compatibility</span>
+                        </div>
+                        <div class="flex items-center text-sm text-muted-foreground">
+                            <i class="fas fa-clock mr-2"></i>
+                            <span>Generating recommendations</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: AnalysisProgress -->
+
+    <!-- Results Dashboard -->
+    <!-- @COMPONENT: ResultsDashboard [main results display with scoring and analysis] -->
+    <section class="py-12 bg-background">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-foreground mb-4">Your ATS Analysis Results</h2>
+                <p class="text-muted-foreground">Based on comprehensive analysis of your resume</p>
+            </div>
+
+            <!-- Overall Score -->
+            <div class="max-w-4xl mx-auto mb-12">
+                <div class="bg-card rounded-xl p-8 shadow-sm border border-border text-center">
+                    <div class="flex flex-col md:flex-row items-center justify-center space-y-6 md:space-y-0 md:space-x-12">
+                        <div class="relative">
+                            <div class="w-32 h-32 rounded-full flex items-center justify-center score-circle" style="--percentage: 78">
+                                <div class="w-24 h-24 bg-card rounded-full flex items-center justify-center">
+                                    <span class="text-3xl font-bold text-primary" data-bind="analysisScore">78</span>
+                                </div>
+                            </div>
+                            <p class="text-sm text-muted-foreground mt-2">ATS Score</p>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-2xl font-semibold text-foreground mb-2">Good ATS Compatibility</h3>
+                            <p class="text-muted-foreground mb-4">Your resume shows strong potential but has room for improvement in key areas.</p>
+                            <div class="flex items-center space-x-4">
+                                <div class="flex items-center">
+                                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                                    <span class="text-sm">Readable format</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fas fa-exclamation-triangle text-yellow-500 mr-2"></i>
+                                    <span class="text-sm">Missing keywords</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Scores -->
+            <div class="max-w-6xl mx-auto grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="bg-card rounded-lg p-6 shadow-sm border border-border text-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-file-text text-green-600 text-xl"></i>
+                    </div>
+                    <h4 class="font-semibold text-foreground mb-2">Format</h4>
+                    <div class="text-2xl font-bold text-green-600 mb-1" data-bind="formatScore">92</div>
+                    <p class="text-sm text-muted-foreground">Excellent</p>
+                </div>
+
+                <div class="bg-card rounded-lg p-6 shadow-sm border border-border text-center">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-key text-yellow-600 text-xl"></i>
+                    </div>
+                    <h4 class="font-semibold text-foreground mb-2">Keywords</h4>
+                    <div class="text-2xl font-bold text-yellow-600 mb-1" data-bind="keywordScore">65</div>
+                    <p class="text-sm text-muted-foreground">Needs Work</p>
+                </div>
+
+                <div class="bg-card rounded-lg p-6 shadow-sm border border-border text-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-list text-blue-600 text-xl"></i>
+                    </div>
+                    <h4 class="font-semibold text-foreground mb-2">Content</h4>
+                    <div class="text-2xl font-bold text-blue-600 mb-1" data-bind="contentScore">78</div>
+                    <p class="text-sm text-muted-foreground">Good</p>
+                </div>
+
+                <div class="bg-card rounded-lg p-6 shadow-sm border border-border text-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                    </div>
+                    <h4 class="font-semibold text-foreground mb-2">Impact</h4>
+                    <div class="text-2xl font-bold text-purple-600 mb-1" data-bind="impactScore">71</div>
+                    <p class="text-sm text-muted-foreground">Good</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: ResultsDashboard -->
+
+    <!-- Recommendations Section -->
+    <!-- @COMPONENT: RecommendationsSection [actionable suggestions for improvement] -->
+    <section class="py-12 bg-muted/50">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <h2 class="text-3xl font-bold text-foreground mb-8 text-center">Recommendations for Improvement</h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- High Priority -->
+                    <div class="space-y-6">
+                        <h3 class="text-xl font-semibold text-foreground flex items-center">
+                            <i class="fas fa-exclamation-circle text-red-500 mr-3"></i>
+                            High Priority
+                        </h3>
+                        
+                        <div class="bg-card rounded-lg p-6 shadow-sm border border-border">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-key text-red-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-foreground mb-2">Add Industry Keywords</h4>
+                                    <p class="text-muted-foreground text-sm mb-3">Your resume is missing 8 important keywords commonly found in your target roles.</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-md" data-mock="true">Project Management</span>
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-md" data-mock="true">Agile</span>
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-md" data-mock="true">Scrum</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-card rounded-lg p-6 shadow-sm border border-border">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-chart-bar text-red-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-foreground mb-2">Quantify Achievements</h4>
+                                    <p class="text-muted-foreground text-sm">Add specific numbers and metrics to demonstrate your impact and results.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medium Priority -->
+                    <div class="space-y-6">
+                        <h3 class="text-xl font-semibold text-foreground flex items-center">
+                            <i class="fas fa-info-circle text-yellow-500 mr-3"></i>
+                            Medium Priority
+                        </h3>
+                        
+                        <div class="bg-card rounded-lg p-6 shadow-sm border border-border">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-align-left text-yellow-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-foreground mb-2">Improve Section Headers</h4>
+                                    <p class="text-muted-foreground text-sm">Use standard section headers that ATS systems can easily recognize.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-card rounded-lg p-6 shadow-sm border border-border">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <i class="fas fa-list-ul text-yellow-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-foreground mb-2">Bullet Point Format</h4>
+                                    <p class="text-muted-foreground text-sm">Use consistent bullet points for better readability and ATS parsing.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: RecommendationsSection -->
+
+    <!-- Premium Features Preview -->
+    <!-- @COMPONENT: PremiumFeaturesSection [showcase of premium features with upgrade CTA] -->
+    <section class="py-16 bg-background">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-foreground mb-4">Unlock Advanced ATS Insights</h2>
+                    <p class="text-xl text-muted-foreground">Get detailed analysis and optimization tools with our premium features</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Job Match Analysis -->
+                    <div class="feature-card premium-feature bg-card rounded-xl p-8 shadow-sm border border-border transition-all duration-300">
+                        <div class="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                            <i class="fas fa-crosshairs text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">Job Match Analysis</h3>
+                        <p class="text-muted-foreground mb-6">Compare your resume against specific job descriptions and get targeted optimization suggestions.</p>
+                        <div class="bg-muted/50 rounded-lg p-4 mb-6">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm text-muted-foreground">Match Score</span>
+                                <span class="text-sm font-semibold blur-sm" data-mock="true">87%</span>
+                            </div>
+                            <div class="w-full bg-muted rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full blur-sm" style="width: 87%"></div>
+                            </div>
+                        </div>
+                        <button class="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity">
+                            Upgrade to Premium
+                        </button>
+                    </div>
+
+                    <!-- Keyword Optimization -->
+                    <div class="feature-card premium-feature bg-card rounded-xl p-8 shadow-sm border border-border transition-all duration-300">
+                        <div class="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                            <i class="fas fa-magic text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">AI Keyword Optimization</h3>
+                        <p class="text-muted-foreground mb-6">Get AI-powered suggestions for the most effective keywords for your industry and role.</p>
+                        <div class="bg-muted/50 rounded-lg p-4 mb-6">
+                            <div class="space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="blur-sm" data-mock="true">Python</span>
+                                    <span class="text-green-600 blur-sm">+15%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="blur-sm" data-mock="true">Machine Learning</span>
+                                    <span class="text-green-600 blur-sm">+12%</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="blur-sm" data-mock="true">Data Analysis</span>
+                                    <span class="text-green-600 blur-sm">+8%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity">
+                            Upgrade to Premium
+                        </button>
+                    </div>
+
+                    <!-- Industry Benchmarking -->
+                    <div class="feature-card premium-feature bg-card rounded-xl p-8 shadow-sm border border-border transition-all duration-300">
+                        <div class="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+                            <i class="fas fa-chart-line text-primary text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">Industry Benchmarking</h3>
+                        <p class="text-muted-foreground mb-6">See how your resume compares to top performers in your field and get competitive insights.</p>
+                        <div class="bg-muted/50 rounded-lg p-4 mb-6">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-primary blur-sm" data-mock="true">Top 25%</div>
+                                <div class="text-sm text-muted-foreground">in your industry</div>
+                            </div>
+                        </div>
+                        <button class="w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity">
+                            Upgrade to Premium
+                        </button>
+                    </div>
+                </div>
+
+                <div class="text-center mt-12">
+                    <div class="bg-gradient-to-r from-primary to-green-600 rounded-2xl p-8 text-white">
+                        <h3 class="text-2xl font-bold mb-4">Ready to Optimize Your Resume?</h3>
+                        <p class="text-lg opacity-90 mb-6">Join thousands of job seekers who've improved their ATS scores</p>
+                        <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
+                            <button class="px-8 py-4 bg-white text-primary rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+                                Start Free Trial
+                            </button>
+                            <button class="px-8 py-4 border border-white/30 text-white rounded-lg font-medium hover:bg-white/10 transition-colors">
+                                View Pricing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: PremiumFeaturesSection -->
+
+    <!-- Features Overview Section -->
+    <!-- @COMPONENT: FeaturesOverview [key features and benefits] -->
+    <section class="py-16 bg-muted/30">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl font-bold text-foreground mb-4">Why Choose ATS Resume Checker?</h2>
+                    <p class="text-xl text-muted-foreground">Professional-grade analysis trusted by job seekers worldwide</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8 mb-16">
+                    <div class="text-center">
+                        <div class="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-robot text-primary text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">AI-Powered Analysis</h3>
+                        <p class="text-muted-foreground">Advanced algorithms analyze your resume just like real ATS systems do.</p>
+                    </div>
+
+                    <div class="text-center">
+                        <div class="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-tachometer-alt text-primary text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">Instant Results</h3>
+                        <p class="text-muted-foreground">Get comprehensive feedback in seconds, not hours or days.</p>
+                    </div>
+
+                    <div class="text-center">
+                        <div class="w-20 h-20 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-shield-alt text-primary text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-foreground mb-4">Privacy Secure</h3>
+                        <p class="text-muted-foreground">Your documents are processed securely and deleted after analysis.</p>
+                    </div>
+                </div>
+
+                <!-- Sample Images Section -->
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Professional resume templates showcase -->
+                    <div class="bg-card rounded-lg overflow-hidden shadow-sm border border-border">
+                        <!-- Modern resume template design -->
+                        <img src="https://images.unsplash.com/photo-1586953208448-b95a79798f07?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
+                             alt="Professional resume template layouts" 
+                             class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <h4 class="font-semibold text-foreground mb-2">Professional Templates</h4>
+                            <p class="text-muted-foreground text-sm">Choose from ATS-optimized templates designed by experts.</p>
+                        </div>
+                    </div>
+
+                    <!-- Business professionals reviewing documents -->
+                    <div class="bg-card rounded-lg overflow-hidden shadow-sm border border-border">
+                        <!-- Business meeting with document review -->
+                        <img src="https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
+                             alt="Business professionals reviewing and discussing documents in a meeting" 
+                             class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <h4 class="font-semibold text-foreground mb-2">Expert Validation</h4>
+                            <p class="text-muted-foreground text-sm">Analysis based on real hiring manager and recruiter insights.</p>
+                        </div>
+                    </div>
+
+                    <!-- Clean modern office workspace -->
+                    <div class="bg-card rounded-lg overflow-hidden shadow-sm border border-border">
+                        <!-- Clean, organized office workspace with computer -->
+                        <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
+                             alt="Clean, modern office workspace with laptop and organized desk setup" 
+                             class="w-full h-48 object-cover" />
+                        <div class="p-6">
+                            <h4 class="font-semibold text-foreground mb-2">Professional Support</h4>
+                            <p class="text-muted-foreground text-sm">Get help from our career experts when you need it most.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- @END_COMPONENT: FeaturesOverview -->
+
+    <!-- Footer -->
+    <!-- @COMPONENT: Footer [site navigation and information] -->
+    <footer class="bg-card border-t border-border py-12">
+        <div class="container mx-auto px-4">
+            <div class="max-w-6xl mx-auto">
+                <div class="grid md:grid-cols-4 gap-8">
+                    <div>
+                        <div class="flex items-center space-x-3 mb-6">
+                            <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                                <i class="fas fa-file-alt text-primary-foreground text-lg"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-primary">ATS Resume Checker</h3>
+                        </div>
+                        <p class="text-muted-foreground text-sm">
+                            Professional resume analysis tool trusted by thousands of job seekers worldwide.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-foreground mb-4">Product</h4>
+                        <ul class="space-y-2 text-sm text-muted-foreground">
+                            <li><a href="#" class="hover:text-primary transition-colors">Features</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Pricing</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">API</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Enterprise</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-foreground mb-4">Resources</h4>
+                        <ul class="space-y-2 text-sm text-muted-foreground">
+                            <li><a href="#" class="hover:text-primary transition-colors">Help Center</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Resume Guide</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Blog</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Templates</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4 class="font-semibold text-foreground mb-4">Company</h4>
+                        <ul class="space-y-2 text-sm text-muted-foreground">
+                            <li><a href="#" class="hover:text-primary transition-colors">About</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Privacy</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Terms</a></li>
+                            <li><a href="#" class="hover:text-primary transition-colors">Contact</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="border-t border-border mt-12 pt-8 flex flex-col md:flex-row items-center justify-between">
+                    <p class="text-sm text-muted-foreground">
+                        © 2024 ATS Resume Checker. All rights reserved.
+                    </p>
+                    <div class="flex items-center space-x-6 mt-4 md:mt-0">
+                        <a href="#" class="text-muted-foreground hover:text-primary transition-colors">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-muted-foreground hover:text-primary transition-colors">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="text-muted-foreground hover:text-primary transition-colors">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        (function() {
+            // TODO: Implement file upload functionality
+            // TODO: Implement resume analysis API integration
+            // TODO: Implement progress tracking during analysis
+            // TODO: Implement premium feature access control
+            // TODO: Implement user authentication system
+            
+            // Demo interaction handlers for mockup purposes
+            const uploadArea = document.querySelector('.upload-area');
+            const analysisSection = document.getElementById('analysis-section');
+            
+            if (uploadArea) {
+                uploadArea.addEventListener('click', function() {
+                    // Simulate file upload process
+                    console.log('File upload initiated');
+                    // In real implementation: trigger file picker and handle upload
+                });
+                
+                // Drag and drop simulation
+                uploadArea.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.style.borderColor = 'var(--primary)';
+                });
+                
+                uploadArea.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    this.style.borderColor = '';
+                });
+            }
+            
+            // Smooth scroll for anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const target = document.querySelector(this.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
