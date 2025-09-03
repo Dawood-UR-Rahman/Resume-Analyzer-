@@ -18,6 +18,33 @@ export interface AnalysisResult {
     }>;
   };
   missingKeywords: string[];
+  detailedAnalysis: {
+    atsCompatibility: {
+      score: number;
+      issues: string[];
+      strengths: string[];
+    };
+    keywordAnalysis: {
+      found: string[];
+      missing: string[];
+      density: number;
+      suggestions: string[];
+    };
+    formatChecks: {
+      hasStandardSections: boolean;
+      hasContactInfo: boolean;
+      hasProperHeadings: boolean;
+      hasBulletPoints: boolean;
+      readabilityScore: number;
+    };
+    contentQuality: {
+      wordCount: number;
+      sentenceCount: number;
+      readingLevel: string;
+      actionVerbsCount: number;
+      quantifiableAchievements: number;
+    };
+  };
 }
 
 // Common industry keywords for ATS analysis
@@ -180,6 +207,51 @@ function generateRecommendations(
   return { high, medium };
 }
 
+// Generate detailed analysis data
+function generateDetailedAnalysis(text: string, keywordData: { score: number; missing: string[] }): AnalysisResult['detailedAnalysis'] {
+  const words = text.split(/\s+/).filter(word => word.length > 0);
+  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  const actionVerbs = ['developed', 'created', 'managed', 'implemented', 'improved', 'achieved', 'led', 'designed', 'optimized'];
+  const foundActionVerbs = actionVerbs.filter(verb => text.toLowerCase().includes(verb));
+  const quantifiableMatches = text.match(/\d+[\%\+\-\$]?/g) || [];
+
+  return {
+    atsCompatibility: {
+      score: Math.round((keywordData.score + (text.includes('@') ? 20 : 0) + (text.includes('-') ? 15 : 0)) / 1.35),
+      issues: [
+        ...(keywordData.missing.length > 10 ? ["Too many missing industry keywords"] : []),
+        ...(!text.includes('@') ? ["Missing contact email"] : []),
+        ...(!text.includes('-') && !text.includes('•') ? ["No bullet points detected"] : [])
+      ],
+      strengths: [
+        ...(keywordData.score > 70 ? ["Good keyword coverage"] : []),
+        ...(text.includes('@') ? ["Contact information present"] : []),
+        ...(text.includes('-') || text.includes('•') ? ["Well-structured formatting"] : [])
+      ]
+    },
+    keywordAnalysis: {
+      found: commonKeywords.filter(kw => text.toLowerCase().includes(kw.toLowerCase())),
+      missing: keywordData.missing,
+      density: Math.round((commonKeywords.filter(kw => text.toLowerCase().includes(kw.toLowerCase())).length / words.length) * 1000) / 10,
+      suggestions: keywordData.missing.slice(0, 5).map(kw => `Add "${kw}" to relevant sections`)
+    },
+    formatChecks: {
+      hasStandardSections: /experience|education|skills/i.test(text),
+      hasContactInfo: /@/.test(text),
+      hasProperHeadings: /Experience|Education|Skills|Summary/i.test(text),
+      hasBulletPoints: /[-•*]/.test(text),
+      readabilityScore: Math.min(100, Math.max(0, 100 - (words.length > 500 ? 20 : 0) - (sentences.length < 10 ? 30 : 0)))
+    },
+    contentQuality: {
+      wordCount: words.length,
+      sentenceCount: sentences.length,
+      readingLevel: words.length > 800 ? "Advanced" : words.length > 400 ? "Intermediate" : "Basic",
+      actionVerbsCount: foundActionVerbs.length,
+      quantifiableAchievements: quantifiableMatches.length
+    }
+  };
+}
+
 // Main analysis function
 export async function analyzeResume(
   buffer: Buffer,
@@ -209,6 +281,9 @@ export async function analyzeResume(
       formatScore, keywordScore, contentScore, impactScore, missingKeywords
     );
     
+    // Generate detailed analysis
+    const detailedAnalysis = generateDetailedAnalysis(text, { score: keywordScore, missing: missingKeywords });
+    
     return {
       overallScore,
       formatScore,
@@ -216,7 +291,8 @@ export async function analyzeResume(
       contentScore,
       impactScore,
       recommendations,
-      missingKeywords
+      missingKeywords,
+      detailedAnalysis
     };
   } catch (error) {
     console.error('Analysis error:', error);

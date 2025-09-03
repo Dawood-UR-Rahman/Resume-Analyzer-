@@ -33,6 +33,33 @@ export const resumeAnalyses = pgTable("resume_analyses", {
     }>;
   }>().notNull(),
   missingKeywords: json("missing_keywords").$type<string[]>().notNull(),
+  detailedAnalysis: json("detailed_analysis").$type<{
+    atsCompatibility: {
+      score: number;
+      issues: string[];
+      strengths: string[];
+    };
+    keywordAnalysis: {
+      found: string[];
+      missing: string[];
+      density: number;
+      suggestions: string[];
+    };
+    formatChecks: {
+      hasStandardSections: boolean;
+      hasContactInfo: boolean;
+      hasProperHeadings: boolean;
+      hasBulletPoints: boolean;
+      readabilityScore: number;
+    };
+    contentQuality: {
+      wordCount: number;
+      sentenceCount: number;
+      readingLevel: string;
+      actionVerbsCount: number;
+      quantifiableAchievements: number;
+    };
+  }>().notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
